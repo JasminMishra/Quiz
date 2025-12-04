@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Flirty Quiz</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;max-width:880px;margin:24px auto;padding:0 16px;color:#111;background:#f7f7f8}
+  h1{text-align:center;font-size:1.6rem;margin-bottom:20px;}
+  .card{border:1px solid #ddd;padding:16px;border-radius:12px;background:#fff;margin:16px 0;box-shadow:0 2px 6px rgba(0,0,0,0.03)}
+  .choice{display:block;padding:12px;border-radius:8px;margin:10px 0;background:#f0f0f0;color:#111;border:1px solid #e6e6e6;cursor:pointer;text-align:left}
+  .choice:hover{filter:brightness(.99)}
+  .choice.correct{background:#1db954;color:#fff;border-color:#1db954}
+  .choice.wrong{background:#ff4d4f;color:#fff;border-color:#ff4d4f}
+  .quote{background:#222;color:#fff;padding:14px;border-radius:10px;margin-top:14px;font-size:1.05rem;text-align:center}
+  .msg{font-size:0.98rem;color:#b00020;margin-top:12px;text-align:center}
+  #nextBtn{display:none;margin-top:14px;background:#0069ed;border-radius:8px;padding:10px 14px;color:#fff;border:none;cursor:pointer;width:100%}
+  #progress{height:8px;background:#e7e7e7;border-radius:6px;margin-top:12px;overflow:hidden}
+  #progress > i{display:block;height:100%;background:#6aa7ff;width:0%}
+  .center{text-align:center}
+  footer{font-size:0.85rem;color:#666;text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+
+<h1>✨ Nib's Quiz ✨</h1>
+
+<div id="quizArea"></div>
+
+<div id="resultArea" class="center"></div>
+
+<div class="center" style="max-width:420px;margin:auto">
+  <button id="nextBtn">Next Question ➜</button>
+  <div id="progress" style="width:100%;margin:12px auto"><i id="bar"></i></div>
+</div>
+
+<footer>Play responsibly — keep it fun and for adults only 😉</footer>
+
+<script>
+/* ------------------------------
+   QUIZ DATA (flirty/naughty-but-tasteful quotes)
+--------------------------------*/
+const quiz = {
+  title: "Flirty Quiz",
+  questions: [
+    { text: "Where did we meet first?", choices: ["School","University","Instagram","Dance Class"], correct: 1,
+      quote: "Correct — University. Funny how one hello turned into so many late-night messages… 😏" },
+
+    { text: "Favourite flower?", choices: ["Rose","Sunflower","Lily","Orchid"], correct: 1,
+      quote: "Sunflower — bright and sunny, just like the way you make me blush 🌻" },
+
+    { text: "Your name in my phone?", choices: ["Panda","Koala","Cutie","Boss"], correct: 1,
+      quote: "Koala — soft, cuddly, and impossible to forget. I’m guilty. 😇🐨" },
+
+    { text: "Our favourite hero?", choices: ["Allu Arjun","SRK","Prabhas","Ranbir Kapoor"], correct: 1,
+      quote: "SRK — and just like him, you’ve stolen a little bit of my heart. 💘" },
+
+    { text: "What I like about you?", choices: ["Your smile","Your nature","Everything","Your eyes"], correct: 2,
+      quote: "Everything — including that little look you give when you know you’ve won me over. 🔥" },
+
+    { text: "We are?", choices: ["Enemies","Strangers","Friends","Besties"], correct: 2,
+      quote: "Friends… for now. But plan in mind? Maybe upgrade this status soon. 😉" },
+
+    /* SRK fun — flirty spins */
+    { text: "SRK is famously known as?", choices: ["King of Bollywood","Badshah of Bollywood","King Khan","All of the above"], correct: 3,
+      quote: "All of the above — just like you, he’s irresistible in every way 😌" },
+
+    { text: "Which movie has the dialogue ‘Bade bade deshon mein…’?", choices: ["Pathaan","Dilwale Dulhania Le Jayenge","Chennai Express","Rab Ne Bana Di Jodi"], correct: 1,
+      quote: "DDLJ — classic. Want a classic date scene reenactment? I volunteer. ❤️" },
+
+    { text: "SRK's IPL team is?", choices: ["MI","RCB","KKR","CSK"], correct: 2,
+      quote: "KKR — loud, proud, and a little dramatic — kinda like our chemistry. 💜💛" }
+  ]
+};
+
+/* ------------------------------
+   STATE + DOM
+--------------------------------*/
+let current = 0;
+const quizArea = document.getElementById("quizArea");
+const resultArea = document.getElementById("resultArea");
+const nextBtn = document.getElementById("nextBtn");
+const bar = document.getElementById("bar");
+
+/* ------------------------------
+   UI: load a single question
+--------------------------------*/
+function loadQuestion(index){
+  resultArea.innerHTML = "";
+  nextBtn.style.display = "none";
+  updateProgress(index);
+
+  const q = quiz.questions[index];
+  quizArea.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><strong>Q${index + 1}.</strong> ${escapeHtml(q.text)}</div>
+        <div style="font-size:0.9rem;color:#666">Question ${index+1} of ${quiz.questions.length}</div>
+      </div>
+    </div>
+  `;
+
+  q.choices.forEach((choice, i) => {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.innerText = choice || ("Choice " + String.fromCharCode(65+i));
+    btn.onclick = () => handleAnswer(btn, i, q);
+    quizArea.appendChild(btn);
+  });
+}
+
+/* ------------------------------
+   Handle answers
+--------------------------------*/
+function handleAnswer(button, selectedIndex, question){
+  // disable all choices to avoid double clicks
+  const all = quizArea.querySelectorAll("button.choice");
+  all.forEach(b => b.disabled = true);
+
+  if(selectedIndex === question.correct){
+    button.classList.add("correct");
+    showQuote(question.quote);
+    nextBtn.style.display = "inline-block";
+  } else {
+    button.classList.add("wrong");
+    showWrongMessage("Incorrect — try again.");
+    // after a short pause, reset so they can try again
+    setTimeout(() => {
+      button.classList.remove("wrong");
+      all.forEach(b => b.disabled = false);
+      if(all[0]) all[0].focus();
+      setTimeout(() => { clearMessage(); }, 1200);
+    }, 700);
+  }
+}
+
+/* ------------------------------
+   Show quote (on correct)
+--------------------------------*/
+function showQuote(text){
+  resultArea.innerHTML = `<div class="quote">${escapeHtml(text)}</div>`;
+}
+
+/* ------------------------------
+   Wrong / info messages
+--------------------------------*/
+function showWrongMessage(txt){
+  resultArea.innerHTML = `<div class="msg">${escapeHtml(txt)}</div>`;
+}
+function clearMessage(){
+  const q = resultArea.querySelector(".quote");
+  if(!q) resultArea.innerHTML = "";
+}
+
+/* ------------------------------
+   Next button
+--------------------------------*/
+nextBtn.onclick = () => {
+  current++;
+  if(current < quiz.questions.length){
+    loadQuestion(current);
+  } else {
+    finishQuiz();
+  }
+};
+
+/* ------------------------------
+   Finish screen
+--------------------------------*/
+function finishQuiz(){
+  updateProgress(quiz.questions.length);
+  quizArea.innerHTML = `
+    <div class="card" style="text-align:center;font-size:1.15rem;">
+      🎉 You completed the quiz! 🎉<br><br>
+      That was spicy — want me to add even naughtier lines? ;)
+    </div>
+  `;
+  resultArea.innerHTML = "";
+  nextBtn.style.display = "none";
+}
+
+/* ------------------------------
+   Progress bar
+--------------------------------*/
+function updateProgress(index){
+  const pct = Math.round((index / quiz.questions.length) * 100);
+  bar.style.width = pct + "%";
+}
+
+/* ------------------------------
+   Helpers
+--------------------------------*/
+function escapeHtml(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+/* ------------------------------
+   Start
+--------------------------------*/
+loadQuestion(current);
+</script>
+
+</body>
+</html>
