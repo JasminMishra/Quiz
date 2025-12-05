@@ -3,42 +3,140 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Flirty Quiz</title>
+<title>Jass's Multi-Level Quiz</title>
 <style>
-  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;max-width:880px;margin:24px auto;padding:0 16px;color:#111;background:#f7f7f8}
-  h1{text-align:center;font-size:1.6rem;margin-bottom:20px;}
-  .card{border:1px solid #ddd;padding:16px;border-radius:12px;background:#fff;margin:16px 0;box-shadow:0 2px 6px rgba(0,0,0,0.03)}
-  .choice{display:block;padding:12px;border-radius:8px;margin:10px 0;background:#f0f0f0;color:#111;border:1px solid #e6e6e6;cursor:pointer;text-align:left}
+  :root{
+    --bg:#f7f7f8;
+    --card:#fff;
+    --accent:#1db954;
+    --danger:#ff4d4f;
+    --muted:#666;
+    --maxw:920px;
+  }
+  body{
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;
+    background:var(--bg);
+    color:#111;
+    margin:20px auto;
+    padding:16px;
+    max-width:var(--maxw);
+  }
+  h1{text-align:center;font-size:1.4rem;margin-bottom:8px}
+  .sub{ text-align:center;color:var(--muted);margin-bottom:18px }
+  .card{
+    background:var(--card);
+    border-radius:12px;
+    padding:14px;
+    box-shadow:0 3px 10px rgba(0,0,0,0.04);
+    margin:12px 0;
+    border:1px solid rgba(0,0,0,0.04);
+  }
+  .choice{
+    display:block;
+    padding:12px;
+    border-radius:10px;
+    margin:10px 0;
+    background:#f0f0f0;
+    border:1px solid #e6e6e6;
+    cursor:pointer;
+    text-align:left;
+    font-size:1rem;
+  }
   .choice:hover{filter:brightness(.99)}
-  .choice.correct{background:#1db954;color:#fff;border-color:#1db954}
-  .choice.wrong{background:#ff4d4f;color:#fff;border-color:#ff4d4f}
-  .quote{background:#222;color:#fff;padding:14px;border-radius:10px;margin-top:14px;font-size:1.05rem;text-align:center}
-  .msg{font-size:0.98rem;color:#b00020;margin-top:12px;text-align:center}
-  #nextBtn{display:none;margin-top:14px;background:#0069ed;border-radius:8px;padding:10px 14px;color:#fff;border:none;cursor:pointer;width:100%}
-  #progress{height:8px;background:#e7e7e7;border-radius:6px;margin-top:12px;overflow:hidden}
-  #progress > i{display:block;height:100%;background:#6aa7ff;width:0%}
+  .choice.correct{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .choice.wrong{background:var(--danger);color:#fff;border-color:var(--danger)}
+  .quote{
+    background:#222;color:#fff;padding:12px;border-radius:10px;margin-top:12px;font-size:1rem;text-align:center;
+  }
+  .msg{font-size:0.95rem;color:var(--danger);text-align:center;margin-top:10px}
+  #nextBtn{
+    display:none;
+    margin-top:12px;
+    background:#0069ed;border-radius:8px;padding:10px 14px;color:#fff;border:none;cursor:pointer;width:100%;
+  }
+  .muted{color:var(--muted);font-size:.95rem}
+  input[type="text"]{
+    width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-top:8px;font-size:1rem;
+  }
+  .flex{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{padding:10px 12px;border-radius:8px;border:none;background:#222;color:#fff;cursor:pointer}
+  .level-pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#eef9f0;color:#064; margin-right:8px;font-weight:600}
   .center{text-align:center}
-  footer{font-size:0.85rem;color:#666;text-align:center;margin-top:18px}
+  footer{font-size:.85rem;color:var(--muted);text-align:center;margin-top:12px}
+  .hidden{display:none}
 </style>
 </head>
 <body>
 
-<h1>✨ Nib's Quiz ✨</h1>
+<h1>✨ Nib's Multi-Level Quiz ✨</h1>
+<p class="sub">Part 1: Answer the questions one-by-one. Finish to unlock Part 2 — puzzles and riddles.</p>
 
-<div id="quizArea"></div>
+<!-- Level Indicator -->
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <span class="level-pill">Level 1</span><strong>Personal Questions</strong>
+      <div class="muted">Answer each question correctly to advance.</div>
+    </div>
+    <div id="level1Status" class="muted">Not started</div>
+  </div>
+</div>
+
+<!-- Quiz area (Level 1) -->
+<div id="quizArea" class="card"></div>
 
 <div id="resultArea" class="center"></div>
 
-<div class="center" style="max-width:420px;margin:auto">
+<div class="center">
   <button id="nextBtn">Next Question ➜</button>
-  <div id="progress" style="width:100%;margin:12px auto"><i id="bar"></i></div>
+</div>
+
+<!-- Level 2 header -->
+<div id="level2Header" class="card hidden">
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <span class="level-pill">Level 2</span><strong>Puzzles & Riddles</strong>
+      <div class="muted">Solve both mini-challenges to finish.</div>
+    </div>
+    <div id="level2Status" class="muted">Locked</div>
+  </div>
+</div>
+
+<!-- Level 2 content -->
+<div id="level2Area" class="card hidden">
+  <!-- Puzzle A: Unscramble -->
+  <div id="puzzleA" class="card">
+    <strong>Puzzle A — Unscramble</strong>
+    <div class="muted">Rearrange the letters to make a word (type answer). Hint: it's what I feel when I look at you.</div>
+    <div style="margin-top:10px;font-weight:600">Scrambled: <span id="scrambled" style="letter-spacing:3px">C E M O R A N</span></div>
+    <input id="unscrambleInput" type="text" placeholder="Type the word here" autocomplete="off" />
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="unscrambleCheck" class="btn">Check</button>
+      <button id="unscrambleHint" class="btn" style="background:#6aa7ff">Hint</button>
+    </div>
+    <div id="unscrambleMsg" class="muted" style="margin-top:8px"></div>
+  </div>
+
+  <!-- Puzzle B: Riddle -->
+  <div id="puzzleB" class="card" style="margin-top:12px">
+    <strong>Puzzle B — Riddle</strong>
+    <div class="muted">Solve the riddle (type answer). Riddle: "I have cities but no houses, forests but no trees, and water but no fish. What am I?"</div>
+    <input id="riddleInput" type="text" placeholder="Type your answer" autocomplete="off" />
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="riddleCheck" class="btn">Check</button>
+      <button id="riddleHint" class="btn" style="background:#6aa7ff">Hint</button>
+    </div>
+    <div id="riddleMsg" class="muted" style="margin-top:8px"></div>
+  </div>
+
+  <div id="level2Result" class="center" style="margin-top:12px"></div>
 </div>
 
 <footer>Play responsibly — keep it fun and for adults only 😉</footer>
 
 <script>
 /* ------------------------------
-   QUIZ DATA (flirty/naughty-but-tasteful quotes)
+   QUIZ DATA (Level 1)
 --------------------------------*/
 const quiz = {
   title: "Flirty Quiz",
@@ -74,21 +172,42 @@ const quiz = {
 };
 
 /* ------------------------------
+   Level 2 puzzles data
+--------------------------------*/
+const puzzleData = {
+  unscramble: {
+    // target word:
+    answer: "romance",
+    scrambled: "C E M O R A N", // displayed spaced for style
+    hint: "It starts with R and ends with E — what describes strong attraction?"
+  },
+  riddle: {
+    answer: "map",
+    hint: "You unfold me to find countries and roads."
+  }
+};
+
+/* ------------------------------
    STATE + DOM
 --------------------------------*/
 let current = 0;
+let level1Completed = false;
+
 const quizArea = document.getElementById("quizArea");
 const resultArea = document.getElementById("resultArea");
 const nextBtn = document.getElementById("nextBtn");
-const bar = document.getElementById("bar");
+const level1Status = document.getElementById("level1Status");
+const level2Header = document.getElementById("level2Header");
+const level2Area = document.getElementById("level2Area");
+const level2Status = document.getElementById("level2Status");
 
 /* ------------------------------
-   UI: load a single question
+   INIT Level 1 — one-by-one Qs
 --------------------------------*/
 function loadQuestion(index){
   resultArea.innerHTML = "";
   nextBtn.style.display = "none";
-  updateProgress(index);
+  level1Status.textContent = `Question ${index+1} / ${quiz.questions.length}`;
 
   const q = quiz.questions[index];
   quizArea.innerHTML = `
@@ -100,101 +219,184 @@ function loadQuestion(index){
     </div>
   `;
 
-  q.choices.forEach((choice, i) => {
+  q.choices.forEach((choice, i)=>{
     const btn = document.createElement("button");
     btn.className = "choice";
-    btn.innerText = choice || ("Choice " + String.fromCharCode(65+i));
-    btn.onclick = () => handleAnswer(btn, i, q);
+    btn.textContent = choice;
+    btn.onclick = ()=> handleAnswer(btn, i, q);
     quizArea.appendChild(btn);
   });
 }
 
-/* ------------------------------
-   Handle answers
---------------------------------*/
 function handleAnswer(button, selectedIndex, question){
-  // disable all choices to avoid double clicks
   const all = quizArea.querySelectorAll("button.choice");
   all.forEach(b => b.disabled = true);
 
   if(selectedIndex === question.correct){
     button.classList.add("correct");
-    showQuote(question.quote);
+    resultArea.innerHTML = `<div class="quote">${escapeHtml(question.quote)}</div>`;
     nextBtn.style.display = "inline-block";
   } else {
     button.classList.add("wrong");
-    showWrongMessage("Incorrect — try again.");
-    // after a short pause, reset so they can try again
-    setTimeout(() => {
+    resultArea.innerHTML = `<div class="msg">Incorrect — try again.</div>`;
+    // after a short pause allow retry
+    setTimeout(()=>{
       button.classList.remove("wrong");
       all.forEach(b => b.disabled = false);
-      if(all[0]) all[0].focus();
-      setTimeout(() => { clearMessage(); }, 1200);
-    }, 700);
+      resultArea.innerHTML = "";
+    },700);
   }
 }
 
-/* ------------------------------
-   Show quote (on correct)
---------------------------------*/
-function showQuote(text){
-  resultArea.innerHTML = `<div class="quote">${escapeHtml(text)}</div>`;
-}
-
-/* ------------------------------
-   Wrong / info messages
---------------------------------*/
-function showWrongMessage(txt){
-  resultArea.innerHTML = `<div class="msg">${escapeHtml(txt)}</div>`;
-}
-function clearMessage(){
-  const q = resultArea.querySelector(".quote");
-  if(!q) resultArea.innerHTML = "";
-}
-
-/* ------------------------------
-   Next button
---------------------------------*/
-nextBtn.onclick = () => {
+nextBtn.onclick = ()=>{
   current++;
   if(current < quiz.questions.length){
     loadQuestion(current);
   } else {
-    finishQuiz();
+    finishLevel1();
   }
 };
 
-/* ------------------------------
-   Finish screen
---------------------------------*/
-function finishQuiz(){
-  updateProgress(quiz.questions.length);
+function finishLevel1(){
+  level1Completed = true;
+  level1Status.textContent = "Completed ✓";
   quizArea.innerHTML = `
-    <div class="card" style="text-align:center;font-size:1.15rem;">
-      🎉 You completed the quiz! 🎉<br><br>
-      That was spicy — want me to add even naughtier lines? ;)
+    <div class="card center" style="font-size:1.05rem">
+      🎉 You cleared Level 1 — Personal Questions! 🎉
+      <div class="muted" style="margin-top:8px">Now — can you handle the puzzles in Level 2?</div>
+      <div style="margin-top:12px"><button id="goLevel2" class="btn">Proceed to Level 2 ➜</button></div>
     </div>
   `;
   resultArea.innerHTML = "";
   nextBtn.style.display = "none";
+
+  // show and unlock level 2 header
+  level2Header.classList.remove("hidden");
+  level2Status.textContent = "Unlocked";
+  // attach proceed handler
+  document.getElementById("goLevel2").onclick = showLevel2;
 }
 
 /* ------------------------------
-   Progress bar
+   Level 2: puzzles UI & logic
 --------------------------------*/
-function updateProgress(index){
-  const pct = Math.round((index / quiz.questions.length) * 100);
-  bar.style.width = pct + "%";
+function showLevel2(){
+  level2Area.classList.remove("hidden");
+  // hide Level 1 UI area
+  // We'll keep Level1 status visible
+  loadPuzzleA();
+  updateLevel2Status();
+}
+
+/* Puzzle A: Unscramble */
+const scrambledEl = document.getElementById("scrambled");
+const unscrambleInput = document.getElementById("unscrambleInput");
+const unscrambleCheck = document.getElementById("unscrambleCheck");
+const unscrambleHint = document.getElementById("unscrambleHint");
+const unscrambleMsg = document.getElementById("unscrambleMsg");
+
+/* Puzzle B: Riddle */
+const riddleInput = document.getElementById("riddleInput");
+const riddleCheck = document.getElementById("riddleCheck");
+const riddleHint = document.getElementById("riddleHint");
+const riddleMsg = document.getElementById("riddleMsg");
+
+let puzzleASolved = false;
+let puzzleBSolved = false;
+
+function loadPuzzleA(){
+  scrambledEl.textContent = puzzleData.unscramble.scrambled;
+  unscrambleInput.value = "";
+  unscrambleMsg.textContent = "";
+  puzzleASolved = false;
+  updateLevel2Status();
+}
+
+unscrambleCheck.onclick = ()=>{
+  const val = (unscrambleInput.value || "").trim().toLowerCase();
+  if(!val){
+    unscrambleMsg.textContent = "Type something to check.";
+    return;
+  }
+  if(val === puzzleData.unscramble.answer.toLowerCase()){
+    puzzleASolved = true;
+    unscrambleMsg.innerHTML = `<span class="muted">Nice! </span><div class="quote">Correct — ${escapeHtml(flintyQuoteForPuzzle('unscramble'))}</div>`;
+    markPuzzleSolved('A');
+  } else {
+    unscrambleMsg.textContent = "Nope — try rearranging the letters and type the word.";
+    // small shake or focus
+    unscrambleInput.focus();
+  }
+};
+
+unscrambleHint.onclick = ()=>{
+  unscrambleMsg.textContent = puzzleData.unscramble.hint;
+  setTimeout(()=>{ unscrambleMsg.textContent = ""; }, 3500);
+};
+
+/* Riddle logic */
+riddleCheck.onclick = ()=>{
+  const val = (riddleInput.value || "").trim().toLowerCase();
+  if(!val){
+    riddleMsg.textContent = "Type your answer to check.";
+    return;
+  }
+  if(val === puzzleData.riddle.answer.toLowerCase()){
+    puzzleBSolved = true;
+    riddleMsg.innerHTML = `<span class="muted">Clever! </span><div class="quote">Correct — ${escapeHtml(flintyQuoteForPuzzle('riddle'))}</div>`;
+    markPuzzleSolved('B');
+  } else {
+    riddleMsg.textContent = "That's not it — think small and map-like.";
+    riddleInput.focus();
+  }
+};
+
+riddleHint.onclick = ()=>{
+  riddleMsg.textContent = puzzleData.riddle.hint;
+  setTimeout(()=>{ riddleMsg.textContent = ""; }, 3500);
+};
+
+function markPuzzleSolved(which){
+  updateLevel2Status();
+  // if both solved, show final completion
+  if(puzzleASolved && puzzleBSolved){
+    finishLevel2();
+  }
+}
+
+function updateLevel2Status(){
+  const status = [];
+  status.push(puzzleASolved ? "Puzzle A ✓" : "Puzzle A");
+  status.push(puzzleBSolved ? "Puzzle B ✓" : "Puzzle B");
+  level2Status.textContent = status.join("  •  ");
+}
+
+/* Final Level 2 completion */
+function finishLevel2(){
+  document.getElementById("level2Result").innerHTML = `
+    <div class="card center" style="font-size:1.05rem">
+      🎉 You solved Level 2 — Puzzles Complete! 🎉
+      <div class="quote">You nailed it — now tell me your favorite way to celebrate? 🔥😉</div>
+    </div>
+  `;
+  updateLevel2Status();
 }
 
 /* ------------------------------
-   Helpers
+   Helpers + start
 --------------------------------*/
 function escapeHtml(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
 
-/* ------------------------------
-   Start
---------------------------------*/
+// small helper to return a flirty quote for each puzzle
+function flintyQuoteForPuzzle(which){
+  if(which === 'unscramble'){
+    return "You unscrambled my heart — look at you, smooth operator. 😏";
+  } else {
+    return "Smart and sexy — dangerously attractive combo. 😌";
+  }
+}
+
+/* start level 1 */
 loadQuestion(current);
 </script>
 
